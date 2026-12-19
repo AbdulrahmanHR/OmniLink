@@ -66,7 +66,7 @@ merged.
   [`data/CONTRIBUTING.md`](data/CONTRIBUTING.md). Small, self-contained, gated by
   automated schema checks, quick to review.
 - **Translations and i18n fixes**, including improving machine-copied Spanish
-  strings.
+  or Chinese strings.
 - **Bug fixes with a regression test.** The test is what makes it quick to review:
   it says what was wrong, and it stops it coming back.
 - **Documentation corrections**, including to this file. If something here is wrong
@@ -171,7 +171,7 @@ that any of this runs on real gear.
 
 ### Other good first contributions
 
-- **Translations** — `src/locales/{en,es}/translation.json`, at strict key parity.
+- **Translations** — `src/locales/{en,es,zh}/translation.json`, at strict key parity.
   See [`docs/TRANSLATIONS.md`](docs/TRANSLATIONS.md).
 - **Documentation fixes**, including to this file and to the hardware protocols. An
   unclear protocol is a defect in the protocol.
