@@ -20,8 +20,19 @@ function persist(language: string) {
   });
 }
 
-async function freshI18n() {
+/**
+ * Fresh module registry. `i18next` is an external singleton that
+ * `vi.resetModules()` does not reset, so drop the listeners earlier imports
+ * attached — otherwise they fire on the re-`init()` and mask a missing
+ * startup apply.
+ */
+async function resetModules() {
+  (await import("i18next")).default.off("languageChanged");
   vi.resetModules();
+}
+
+async function freshI18n() {
+  await resetModules();
   return (await import("@/lib/i18n")).default;
 }
 
@@ -68,11 +79,17 @@ describe("html lang/dir sync", () => {
   });
 
   it("follows the language store's setLanguage", async () => {
-    vi.resetModules();
+    await resetModules();
     const { useLanguageStore } = await import("@/stores/language");
     useLanguageStore.getState().setLanguage("es");
     await Promise.resolve();
     expect(root.lang).toBe("es");
+  });
+
+  it("reports the rendered fallback, not an unregistered runtime code", async () => {
+    const i18n = await freshI18n();
+    await i18n.changeLanguage("xx");
+    expect(root).toEqual({ lang: "en", dir: "ltr" });
   });
 
   it("does not throw without a DOM", async () => {

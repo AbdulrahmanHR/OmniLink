@@ -53,10 +53,13 @@ function getInitialLanguage(): keyof typeof resources {
  * DOM (tests/SSR).
  */
 function applyDocumentLanguage(lng: string | undefined): void {
-  if (!lng || typeof document === "undefined") return;
+  // Prefer the language i18next actually renders: an unregistered code passed
+  // to `changeLanguage` falls back to `en`, and `lang` must say so too.
+  const code = i18n.resolvedLanguage ?? lng;
+  if (!code || typeof document === "undefined") return;
   const root = document.documentElement;
-  root.lang = lng;
-  root.dir = getLanguageDir(lng);
+  root.lang = code;
+  root.dir = getLanguageDir(code);
 }
 
 i18n.on("languageChanged", applyDocumentLanguage);
