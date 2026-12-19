@@ -9,7 +9,7 @@
 # (Same "exists but inert until secrets are wired" shape as release.yml.)
 #
 # The single source of truth is `src/locales/en/translation.json`; every other
-# locale (`es`, and any future community locale) is a translation of it. The
+# locale (`es`, `zh`, and any future community locale) is a translation of it. The
 # `zero hardcoded user-facing strings` policy + the `translationStrings` unit
 # test (key parity across locales) keep translations complete and in sync — see
 # docs/TRANSLATIONS.md.
