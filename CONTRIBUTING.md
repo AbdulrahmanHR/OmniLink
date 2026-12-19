@@ -66,7 +66,7 @@ merged.
   [`data/CONTRIBUTING.md`](data/CONTRIBUTING.md). Small, self-contained, gated by
   automated schema checks, quick to review.
 - **Translations and i18n fixes**, including improving machine-copied Spanish
-  or Chinese strings.
+  strings.
 - **Bug fixes with a regression test.** The test is what makes it quick to review:
   it says what was wrong, and it stops it coming back.
 - **Documentation corrections**, including to this file. If something here is wrong
