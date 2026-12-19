@@ -31,9 +31,10 @@ import i18n from "@/lib/i18n";
 export const LANGUAGES = [
   { code: "en", label: "English" },
   { code: "es", label: "Español" },
+  { code: "zh", label: "中文" },
 ] as const;
 
-/** A supported UI-language code (`"en"` | `"es"`). */
+/** A supported UI-language code (`"en"` | `"es"` | `"zh"`). */
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 
 /** localStorage key for the persisted language — mirrored by `@/lib/i18n`. */

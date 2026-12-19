@@ -145,7 +145,7 @@ Community validation ensures broad hardware reliability across ExpressLRS target
 * **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) & Radix UI primitives
 * **State Management**: [Zustand 5](https://github.com/pmndrs/zustand)
 * **Visualization & Mapping**: [Recharts 3](https://recharts.org/), [D3.js 7](https://d3js.org/), [MapLibre GL](https://maplibre.org/)
-* **Internationalization**: `react-i18next` (Full English and Spanish support)
+* **Internationalization**: `react-i18next` (Full English, Spanish and Chinese support)
 * **Testing**: [Vitest 3](https://vitest.dev/) (Unit), [Playwright](https://playwright.dev/) (E2E), `cargo test` (Rust)
 
 ---

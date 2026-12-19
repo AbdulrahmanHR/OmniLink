@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import i18next, { type TFunction } from "i18next";
 import en from "@/locales/en/translation.json";
 import es from "@/locales/es/translation.json";
+import zh from "@/locales/zh/translation.json";
 
 /**
  * Regression coverage for two i18n copy defects (fix group 9):
@@ -85,7 +86,7 @@ describe("en translation strings", () => {
  * independently-authored JSON files, so they are not tautological — they go red
  * the moment the locales drift.
  */
-const LOCALES: Record<string, unknown> = { en, es };
+const LOCALES: Record<string, unknown> = { en, es, zh };
 
 /** Flatten a nested translation object into a `dotted.path -> string` leaf map. */
 function flattenLeaves(
