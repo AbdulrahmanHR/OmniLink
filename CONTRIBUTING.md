@@ -544,6 +544,9 @@ const { t } = useTranslation();
   not compare values against English. If you do not speak Spanish or Chinese, add
   the English string and copy the English text into `es` and `zh` — a translator
   can improve it later, but the key must exist.
+- Adding a locale also means adding it to `LANGUAGES` in `src/lib/locales.ts`
+  with its `dir` (`"ltr"` or `"rtl"`); `<html lang>` and `<html dir>` follow it
+  automatically. See [`docs/TRANSLATIONS.md`](docs/TRANSLATIONS.md).
 - Deleting a surface means deleting its keys from **all** locales.
 - Numbers and dates format through the JavaScript `Intl` API, not hand-rolled
   formatting.

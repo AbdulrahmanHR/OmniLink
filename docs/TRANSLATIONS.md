@@ -26,7 +26,12 @@ interpolation placeholders like `{{count}}`, same i18next plural suffixes such a
    (e.g. `fr`, `de`).
 2. Translate the string **values** only — never rename a key, and keep every
    `{{placeholder}}` and plural key exactly as in English.
-3. Register the locale with i18next (see `src/lib/i18n.ts`) so it can be selected.
+3. Register the locale so it can be selected: import its JSON into `resources`
+   in `src/lib/i18n.ts`, and add an entry to `LANGUAGES` in `src/lib/locales.ts`
+   with its `code`, endonym `label`, and text direction `dir`.
+   Set `dir: "rtl"` for right-to-left languages (Arabic, Hebrew, Farsi, Urdu)
+   and `dir: "ltr"` otherwise. OmniLink applies `dir` and the language code to
+   `<html dir>` / `<html lang>` automatically whenever the language changes.
 4. Run the checks below; the key-parity test must pass.
 
 ```bash
