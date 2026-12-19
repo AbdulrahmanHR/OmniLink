@@ -171,7 +171,7 @@ that any of this runs on real gear.
 
 ### Other good first contributions
 
-- **Translations** — `src/locales/{en,es}/translation.json`, at strict key parity.
+- **Translations** — `src/locales/{en,es,zh}/translation.json`, at strict key parity.
   See [`docs/TRANSLATIONS.md`](docs/TRANSLATIONS.md).
 - **Documentation fixes**, including to this file and to the hardware protocols. An
   unclear protocol is a defect in the protocol.
@@ -536,13 +536,15 @@ const { t } = useTranslation();
 <button aria-label={t("device.connect.ariaLabel")}>{t("device.connect.label")}</button>
 ```
 
-- Translation files: `src/locales/en/translation.json` and
-  `src/locales/es/translation.json`.
-- **`en` and `es` must stay at exact key parity.** Adding a key to one locale and
-  not the other fails `tests/unit/translationStrings.test.ts`. If you do not speak
-  Spanish, add the English string and copy the English text into `es` — a
-  translator can improve it later, but the key must exist.
-- Deleting a surface means deleting its keys from **both** locales.
+- Translation files: `src/locales/en/translation.json`,
+  `src/locales/es/translation.json`, and `src/locales/zh/translation.json`.
+- **`en`, `es`, and `zh` must stay at exact key parity.** Adding a key to one
+  locale and not the others fails `tests/unit/translationStrings.test.ts`. That
+  test checks the key set, non-empty values, and `{{placeholder}}` names; it does
+  not compare values against English. If you do not speak Spanish or Chinese, add
+  the English string and copy the English text into `es` and `zh` — a translator
+  can improve it later, but the key must exist.
+- Deleting a surface means deleting its keys from **all** locales.
 - Numbers and dates format through the JavaScript `Intl` API, not hand-rolled
   formatting.
 

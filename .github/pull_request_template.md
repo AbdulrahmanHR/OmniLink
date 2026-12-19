@@ -75,8 +75,9 @@ Forgot? Fix it without redoing your work:
 
 - [ ] Every visible string goes through `t()` — **zero hardcoded user-facing
       strings**, including `aria-label`s, error text, and empty states.
-- [ ] Keys were added to **both** `src/locales/en/translation.json` and
-      `src/locales/es/translation.json`, at exact parity.
+- [ ] Keys were added to **all** locales (`src/locales/en/translation.json`,
+      `src/locales/es/translation.json`, and `src/locales/zh/translation.json`),
+      at exact parity.
 
 ### If this PR touches dependencies
 

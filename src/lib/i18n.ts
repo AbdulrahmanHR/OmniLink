@@ -6,7 +6,7 @@ import zh from "@/locales/zh/translation.json";
 
 /**
  * Registered locales (M27). English is the source-of-truth / fallback; Spanish
- * is a complete second locale held at exact key-parity by the i18n gate in
+ * and Chinese are complete locales held at exact key-parity by the i18n gate in
  * `tests/unit/translationStrings.test.ts`. Add a locale here AND to `LANGUAGES`
  * in `@/stores/language` to expand the set.
  */

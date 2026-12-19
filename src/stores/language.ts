@@ -5,7 +5,7 @@ import i18n from "@/lib/i18n";
 /**
  * Persisted UI-language selection (M27, NFR-I18N).
  *
- * OmniLink ships a full second locale (Spanish) alongside English; this store
+ * OmniLink ships full Spanish and Chinese locales alongside English; this store
  * remembers the operator's chosen display language and drives the live
  * `i18next` instance so every `t()` call — and the component-level `Intl` date /
  * number formatting that keys off `i18n.language` — re-renders in that language.
