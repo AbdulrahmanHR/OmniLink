@@ -3,12 +3,13 @@ import { initReactI18next } from "react-i18next";
 import en from "@/locales/en/translation.json";
 import es from "@/locales/es/translation.json";
 import zh from "@/locales/zh/translation.json";
+import { getLanguageDir } from "@/lib/locales";
 
 /**
  * Registered locales (M27). English is the source-of-truth / fallback; Spanish
  * and Chinese are complete locales held at exact key-parity by the i18n gate in
  * `tests/unit/translationStrings.test.ts`. Add a locale here AND to `LANGUAGES`
- * in `@/stores/language` to expand the set.
+ * in `@/lib/locales` (including its `dir`) to expand the set.
  */
 const resources = {
   en: { translation: en },
@@ -44,6 +45,22 @@ function getInitialLanguage(): keyof typeof resources {
   }
 }
 
+/**
+ * Mirror the active language onto `<html lang>` and `<html dir>` (WCAG 3.1.1):
+ * screen readers pick pronunciation from `lang`, and `dir` is the seam for
+ * right-to-left locales. Driven by i18next's own `languageChanged` event so
+ * startup, runtime switches and fallbacks share one mechanism. No-op without a
+ * DOM (tests/SSR).
+ */
+function applyDocumentLanguage(lng: string | undefined): void {
+  if (!lng || typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.lang = lng;
+  root.dir = getLanguageDir(lng);
+}
+
+i18n.on("languageChanged", applyDocumentLanguage);
+
 i18n.use(initReactI18next).init({
   resources,
   lng: getInitialLanguage(),
@@ -54,5 +71,8 @@ i18n.use(initReactI18next).init({
   // NFR-I18N-03: Number/date/unit formatting uses the Intl API
   // (handled at component level, not in i18next config)
 });
+
+// Apply the startup language even if init resolved before the listener fired.
+applyDocumentLanguage(i18n.language);
 
 export default i18n;
