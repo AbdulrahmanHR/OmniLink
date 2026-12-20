@@ -72,7 +72,7 @@ projectomni/                     ← ★ repo root = npm root = cargo root = THE
 │   ├── stores/                   ← Zustand stores (theme, device, telemetry, profiles, wizard, assistant, session, bridge)
 │   ├── hooks/                    ← useDevice, useTelemetryStream, useDerivedUid
 │   ├── lib/                      ← tauri.ts seam, i18n, utils, telemetry-crsf/-db, profile helpers, AI context/chat-db, redact.ts, ml/, knowledge/
-│   ├── locales/{en,es,zh}/       ← translation.json (i18next) — parity enforced
+│   ├── locales/{en,es,zh,km}/    ← translation.json (i18next) — parity enforced
 │   └── index.css                 ← Tailwind v4 setup + "Signal Lab" design tokens
 ├── src-tauri/                    ← Rust backend
 │   └── src/

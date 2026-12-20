@@ -3,6 +3,7 @@ import { initReactI18next } from "react-i18next";
 import en from "@/locales/en/translation.json";
 import es from "@/locales/es/translation.json";
 import zh from "@/locales/zh/translation.json";
+import km from "@/locales/km/translation.json";
 import { getLanguageDir } from "@/lib/locales";
 
 /**
@@ -15,6 +16,7 @@ const resources = {
   en: { translation: en },
   es: { translation: es },
   zh: { translation: zh },
+  km: { translation: km },
 } as const;
 
 /**

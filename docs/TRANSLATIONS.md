@@ -12,6 +12,7 @@ src/locales/
   en/translation.json   ← source of truth (English)
   es/translation.json   ← Spanish, at full parity
   zh/translation.json   ← Chinese, at full parity
+  km/translation.json   ← Khmer, at full parity
   <lang>/translation.json  ← add a new community locale here
 ```
 
