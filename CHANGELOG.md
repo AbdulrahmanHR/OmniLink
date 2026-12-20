@@ -15,6 +15,74 @@ All notable changes to OmniLink are documented here. This project adheres to
 > has been edited away below. A changelog quietly rewritten after the event is worth
 > less than one that says what it said and is corrected in the open.
 
+## [3.0.5] — 2026-12-20
+
+**"Two more languages, and a plainer warning."** Contributors added Chinese
+and Khmer, the document language now follows the UI, and the app says what it
+has not been tested on in the place where that matters most. There is also an
+AI model-list refresh and a dependency security pass.
+
+`3.0.4` was built but its release was never published; it is still a draft on
+GitHub. So `3.0.5` is the first published release since `3.0.3`, and the
+`[3.0.4]` entry below reaches users with it.
+
+### Languages
+
+- **Simplified Chinese (`zh`)**, contributed by @IrisAutumn (#32), and
+  **Khmer (`km`)**, contributed by @Ing-China (#35). Both cover the full
+  English key set, which the parity test enforces. Both rely on the system
+  font: Windows and macOS ship one, but a Linux system without a CJK or Khmer
+  font shows boxes. Issue #23 stays open for further languages.
+- **`<html lang>` and `<html dir>` now follow the chosen language** (#34,
+  closes #27). Before this, the document said `en` whatever the UI showed, so a
+  screen reader read a Spanish interface with English pronunciation. Locale
+  metadata, including a `dir` field, now lives in `src/lib/locales.ts`, and
+  the attributes are set at startup and on every switch. All four current
+  locales are left-to-right; the `dir` field is the seam a right-to-left
+  language would use, and none has been tried.
+- Docs and comments list `zh` alongside `en` and `es` (#33), and now point to
+  `LANGUAGES` instead of naming specific locales (#36).
+
+### Saying what has not been tested
+
+- The README now states near the top that OmniLink has never been connected
+  to an ExpressLRS device, and qualifies the feature table row by row (#37).
+  It previously claimed community validation that has not happened.
+- The flash wizard's review step shows an always-visible warning above the
+  Flash button: flashing has only been tested against simulated devices, so
+  continue only if you can recover the radio another way (#38). It is a notice
+  only; nothing new is gated behind it.
+
+### AI assistant
+
+- Model lists refreshed (#39): the Claude 5.5 family for Anthropic, current
+  OpenAI models, Gemini 3.x, and matching OpenRouter and Ollama entries. Groq
+  and Mistral are unchanged. A saved `gpt-5`, `gpt-5-mini`, `gemini-2.5-pro`
+  or `gemini-2.5-flash` choice is moved to its replacement on load; other
+  saved choices are left alone.
+- Anthropic and OpenAI replies get a 16,000-token budget instead of 1,024;
+  other providers keep 1,024. An Anthropic refusal is reported as a refusal,
+  and a cut-off Anthropic reply is marked "(response truncated)". The request
+  timeout is now 180 s instead of 60 s, for all providers.
+- The new IDs come from the providers' published model lists. They were not
+  exercised against live APIs here, and Mistral's list was not re-checked.
+
+### Dependencies
+
+- A security refresh within existing semver ranges (#40): `npm audit` goes
+  from 27 findings to 3. The remaining 3 are in vitest, a dev-only test tool,
+  and need a major-version bump that is out of scope here. Runtime fixes
+  include maplibre-gl, react-router and i18next. Tauri moves to 2.13 on both
+  the JS and Rust sides.
+- Playwright is held at 1.61. The newer WebKit build made the axe checks
+  report false colour-contrast failures. Tailwind and tw-animate-css are held
+  at their previous exact versions too, so the built CSS is unchanged.
+
+### Still not verified
+
+Unchanged: **no ExpressLRS hardware has ever been attached to this project.**
+Nothing in this release changes that.
+
 ## [3.0.4] — 2026-08-29
 
 **"Two engines."** A maintenance release. Nothing here changes what the app
