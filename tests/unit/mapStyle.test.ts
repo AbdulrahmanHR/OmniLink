@@ -15,10 +15,10 @@ import {
  *
  * The theme tokens in `src/index.css` are authored in `oklch()`, and current
  * engines return the *computed* value of `background-color` in the same colour
- * space. MapLibre's style spec cannot parse `oklch()`, so every paint colour the
- * map resolved from a token invalidated the style; the style then never loaded,
- * `load` never fired, no layer was ever added and the canvas stayed blank in
- * every engine.
+ * space. MapLibre's style spec could not parse `oklch()` before maplibre-gl
+ * 6.19, so every paint colour the map resolved from a token invalidated the
+ * style; the style then never loaded, `load` never fired, no layer was ever
+ * added and the canvas stayed blank in every engine.
  *
  * The expected RGB values below are **ground truth measured from Chromium 149**:
  * each `oklch()`/`oklab()` string was painted into a 1×1 canvas via
@@ -186,9 +186,14 @@ describe("toMapLibreColor — MapLibre actually parses the output", () => {
     }
   });
 
-  it("proves the pre-fix behaviour: raw oklch() is unparseable by MapLibre", () => {
-    expect(Color.parse("oklch(0.2 0.012 240)")).toBeUndefined();
-    expect(Color.parse("oklch(0.7 0.01 240)")).toBeUndefined();
+  it("tracks what the style-spec parser accepts raw", () => {
+    // maplibre-gl 6.19+ (style spec 27) parses oklch()/oklab() itself. The
+    // conversion stays, but these forms are still rejected and must fall back.
+    expect(Color.parse("oklch(0.2 0.012 240)")).toBeDefined();
+    expect(Color.parse("oklch(0.7 0.01 240)")).toBeDefined();
+    expect(Color.parse("lab(50 20 30)")).toBeUndefined();
+    expect(Color.parse("color(srgb 0.1 0.2 0.3)")).toBeUndefined();
+    expect(Color.parse("hwb(0 0% 0%)")).toBeUndefined();
   });
 });
 

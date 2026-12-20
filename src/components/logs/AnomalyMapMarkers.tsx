@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import maplibregl, { type Marker as MapLibreMarker } from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+import type { Marker as MapLibreMarker } from "maplibre-gl";
 import type { ParsedLog } from "@/lib/blackbox";
 import type { AnomalySeverity } from "@/lib/anomaly";
 import { useFlightMap } from "@/components/map";
