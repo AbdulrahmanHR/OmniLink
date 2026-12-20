@@ -96,17 +96,28 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
 tracing-appender = "0.2.5"
 
 # M30 (BYOK keychain): store API keys in the OS secret store instead of a 0600
-# plaintext file. Target-gated so Linux uses the PURE-RUST async Secret Service
-# backend (zbus over `crypto-rust` + `tokio`) — NO libsecret/libdbus C link, so
-# it builds headless (WSL/CI). `sync-secret-service` is banned (it links libdbus
-# C). macOS/Windows use their native credential stores. A 0600-file fallback
-# (see commands/secret_store.rs) keeps headless/no-daemon environments working.
+# plaintext file, via keyring 4's split model: `keyring-core` plus one store
+# crate per target. These are the stores keyring 4's `v1` feature wraps, used
+# directly so commands/secret_store.rs can open the store per operation (as
+# keyring 3 did) rather than once per process. Linux uses the PURE-RUST Secret
+# Service store (zbus + `crypto-rust`, no libsecret/libdbus C link, so it builds
+# headless on WSL/CI); do not use `dbus-secret-service-keyring-store`, it links
+# libdbus. Each store finds the entries keyring 3 wrote, so keys saved by older
+# builds are still read. A 0600-file fallback (see commands/secret_store.rs)
+# keeps headless/no-daemon environments working.
+keyring-core = "1.1"
+
 [target.'cfg(target_os = "linux")'.dependencies]
-keyring = { version = "3", default-features = false, features = ["async-secret-service", "crypto-rust", "tokio"] }
+zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-keyring = { version = "3", features = ["apple-native"] }
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-keyring = { version = "3", features = ["windows-native"] }
+windows-native-keyring-store = { version = "1.1", default-features = false }
 
+# Test-only: lets an ignored desktop test write a Secret Service item laid out
+# the way keyring 3 wrote it, to prove the keyring 4 store still finds it.
+# Already in the graph via the Secret Service store, so this adds no new crates.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+secret-service = { version = "5", features = ["crypto-rust"] }

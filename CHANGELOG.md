@@ -36,6 +36,11 @@ All notable changes to OmniLink are documented here. This project adheres to
 - Dependencies: maplibre-gl 5.24 to 6.23. Version 6 is ESM-only, so the map
   imports it as a namespace and hands it a Vite-bundled worker URL. Theme
   colours are still converted from OKLCH, though the style spec now parses it.
+- Dependencies: keyring 3.6 to keyring 4 (keyring-core 1.1 and its
+  per-platform stores). API keys saved by earlier versions are still found on
+  Linux, macOS and Windows. The store is still opened on each use, so a
+  keyring that starts after OmniLink is picked up without a restart. On Linux
+  this drops the older zbus 4 copy from the build.
 
 ## [3.0.5] — 2026-12-20
 
