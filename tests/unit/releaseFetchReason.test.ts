@@ -3,6 +3,7 @@ import { releaseFetchReason } from "@/lib/tauri";
 import en from "@/locales/en/translation.json";
 import es from "@/locales/es/translation.json";
 import zh from "@/locales/zh/translation.json";
+import km from "@/locales/km/translation.json";
 
 /**
  * A GitHub 403 was presented to the user as "Offline".
@@ -65,6 +66,7 @@ describe("release fallback copy", () => {
       ["en", en],
       ["es", es],
       ["zh", zh],
+      ["km", km],
     ] as const) {
       const freq = bundle.wizard.frequency as Record<string, string>;
       expect(freq.releasesRateLimited, lng).toBeTruthy();
