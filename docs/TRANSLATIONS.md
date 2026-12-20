@@ -21,6 +21,9 @@ translation of it with an **identical set of keys** (same nesting, same
 interpolation placeholders like `{{count}}`, same i18next plural suffixes such as
 `_one` / `_other`).
 
+The tree above is an inventory snapshot; the authoritative list of supported
+locales (code, label, text direction) is `LANGUAGES` in `src/lib/locales.ts`.
+
 ## Contributing a translation manually
 
 1. Copy `src/locales/en/translation.json` to `src/locales/<lang>/translation.json`

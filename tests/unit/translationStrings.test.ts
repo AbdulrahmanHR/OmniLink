@@ -82,7 +82,7 @@ describe("en translation strings", () => {
  *  - the `{{interpolation}}` placeholders of every shared key match `en` exactly
  *    (a dropped/renamed `{{count}}`/`{{profileFw}}` would break at runtime).
  *
- * It is data-driven over {@link LOCALES}: registering a 3rd locale there extends
+ * It is data-driven over {@link LOCALES}: registering a new locale there extends
  * the gate to it with no new test code. The assertions compare two
  * independently-authored JSON files, so they are not tautological — they go red
  * the moment the locales drift.

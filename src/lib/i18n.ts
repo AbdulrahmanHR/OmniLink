@@ -7,10 +7,11 @@ import km from "@/locales/km/translation.json";
 import { getLanguageDir } from "@/lib/locales";
 
 /**
- * Registered locales (M27). English is the source-of-truth / fallback; Spanish
- * and Chinese are complete locales held at exact key-parity by the i18n gate in
- * `tests/unit/translationStrings.test.ts`. Add a locale here AND to `LANGUAGES`
- * in `@/lib/locales` (including its `dir`) to expand the set.
+ * Registered locales (M27). English is the source-of-truth / fallback; every
+ * other locale in `LANGUAGES` (src/lib/locales.ts) is complete and held at
+ * exact key-parity by the i18n gate in `tests/unit/translationStrings.test.ts`.
+ * To add a locale, register it here, in `LANGUAGES` (including its `dir`), and
+ * in that test's `LOCALES` map so the gate covers it.
  */
 const resources = {
   en: { translation: en },
