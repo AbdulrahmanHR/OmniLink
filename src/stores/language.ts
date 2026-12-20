@@ -6,8 +6,9 @@ import type { LanguageCode } from "@/lib/locales";
 /**
  * Persisted UI-language selection (M27, NFR-I18N).
  *
- * OmniLink ships full Spanish and Chinese locales alongside English; this store
- * remembers the operator's chosen display language and drives the live
+ * OmniLink ships complete translations for every locale registered in `LANGUAGES`
+ * (src/lib/locales.ts); this store remembers the operator's chosen display
+ * language and drives the live
  * `i18next` instance so every `t()` call — and the component-level `Intl` date /
  * number formatting that keys off `i18n.language` — re-renders in that language.
  * The choice is persisted to localStorage (key `omnilink-language`) following

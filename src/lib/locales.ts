@@ -17,7 +17,7 @@ export const LANGUAGES = [
   { code: "km", label: "ខ្មែរ", dir: "ltr" },
 ] as const;
 
-/** A supported UI-language code (`"en"` | `"es"` | `"zh"` | `"km"`). */
+/** A supported UI-language code: the `code` of any entry in `LANGUAGES`. */
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 
 /** Text direction of a registered locale. */
