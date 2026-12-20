@@ -22,6 +22,11 @@ All notable changes to OmniLink are documented here. This project adheres to
 - vite-node is no longer pulled in by vitest, so it is now an explicit
   devDependency (5.3, the last line that supports Vite 7). The `build:*` scripts
   work as before.
+- Dev dependencies: Vite 7 to 8, @vitejs/plugin-react 4 to 6, vite-node 5.3
+  to 6. Vite 8 bundles with Rolldown, so the charts chunk in `vite.config.ts`
+  moved from `rollupOptions.manualChunks` to `rolldownOptions.codeSplitting`.
+  The production JavaScript is about 2% smaller, split into a few more shared
+  chunks. The `build:*` scripts work as before.
 
 ## [3.0.5] — 2026-12-20
 
