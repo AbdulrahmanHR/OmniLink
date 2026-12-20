@@ -686,6 +686,10 @@
       "summaryTitle": "Resumen de la configuración",
       "traditionalBinding": "Tradicional (botón de vinculación)",
       "warning": "No desconectes ni apagues el dispositivo durante el flasheo.",
+      "untestedHardware": {
+        "title": "Aún no probado en hardware real",
+        "body": "El flasheo de OmniLink solo se ha probado con dispositivos simulados. Nunca ha flasheado una radio ExpressLRS real. Continúa solo si puedes recuperar el dispositivo de otra forma (por ejemplo, con el ExpressLRS Configurator oficial)."
+      },
       "identityBlocked": "Flasheo bloqueado: el último dispositivo detectado en este puerto no es el modelo seleccionado aquí, así que este flasheo ya se rechazó. Elige el modelo que coincida con tu hardware o vuelve a conectar el dispositivo para que OmniLink lo compruebe de nuevo.",
       "fields": {
         "brand": "Marca",
