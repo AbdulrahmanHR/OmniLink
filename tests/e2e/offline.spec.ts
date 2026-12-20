@@ -283,12 +283,44 @@ test.describe("offline graceful degradation", () => {
 
     // Drive playback — pure-TS replay, no Tauri. Prove the transport actually
     // engaged play (not just that the dashboard stayed mounted): the play/pause
-    // control's aria-label flips away from its idle value the moment the replay
+    // control's aria-label flips to its "Pause" value the moment the replay
     // engine starts advancing the shared position.
+    //
+    // The session is only ~900 ms long, so playback starts and ends again within
+    // a window the test cannot reliably observe: after the click the main thread
+    // is blocked for ~2 s re-rendering the charts, and a Playwright poll that
+    // resumes afterwards finds the label already back at "Play". So record the
+    // flip IN the page, where it cannot be missed: a MutationObserver installed
+    // BEFORE the click latches `__sawPause` the first time the control reads
+    // "Pause" (observers run as microtasks, ahead of any later paint or reset).
     const playpause = page.locator('[data-testid="simulator-playpause"]');
-    const idleLabel = await playpause.getAttribute("aria-label");
+    await expect(playpause).toHaveAttribute("aria-label", "Play");
+    await page.evaluate(() => {
+      const w = window as unknown as { __sawPause: boolean };
+      w.__sawPause = false;
+      const check = () => {
+        const label = document
+          .querySelector('[data-testid="simulator-playpause"]')
+          ?.getAttribute("aria-label");
+        if (label === "Pause") w.__sawPause = true;
+      };
+      new MutationObserver(check).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["aria-label"],
+      });
+    });
     await playpause.click();
-    await expect(playpause).not.toHaveAttribute("aria-label", idleLabel ?? "");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () => (window as unknown as { __sawPause: boolean }).__sawPause
+          ),
+        { message: 'the play/pause control never showed "Pause"' }
+      )
+      .toBe(true);
     await expect(page.locator('[data-testid="simulator-dashboard"]')).toBeVisible();
 
     await expectNoCrash(page, c, { mockedTauri: true });

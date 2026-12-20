@@ -174,7 +174,7 @@ test.describe("Offline flight map", () => {
     //
     //    POLLED, never sampled once. `isStyleLoaded()` is `Style.loaded()`,
     //    which is NOT a latch: it returns false again whenever any source has
-    //    work in flight (`maplibre-gl` 5.24 — a tile whose state is not yet
+    //    work in flight (`maplibre-gl` 6.23 — a tile whose state is not yet
     //    `loaded`/`errored` makes the whole style read as unloaded). This map
     //    guarantees exactly that immediately after `load`, because the `load`
     //    handler calls `fitBounds`, easing the camera from the provisional

@@ -68,8 +68,10 @@ export default defineConfig(async () => ({
     rolldownOptions: {
       output: {
         // Isolate the heavy charting libs (recharts + d3) into their own vendor
-        // chunk. They are only referenced from the lazily-loaded telemetry
-        // route, so this chunk stays out of the initial bundle.
+        // chunk, so they cache separately from app code and a change to app code
+        // does not invalidate them. This does NOT keep them out of the initial
+        // load: the entry chunk imports `charts` statically, so the built
+        // index.html modulepreloads it.
         //
         // Vite 8 bundles with Rolldown: `rollupOptions` became `rolldownOptions`
         // and `manualChunks` became a `codeSplitting` group. Same split as before.
