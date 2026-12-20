@@ -53,7 +53,7 @@ const KNOWLEDGE_EMPTY_TXT = path.join(
  */
 const HANDLERS = {
   ai_has_api_key: true,
-  ai_list_models: [{ id: "claude-opus-4-8", name: "Claude Opus 4.8" }],
+  ai_list_models: [{ id: "claude-opus-5-5", name: "Claude Opus 5.5" }],
   ai_send_message: { content: "Here is what the sources say.", suggestion: null },
 };
 

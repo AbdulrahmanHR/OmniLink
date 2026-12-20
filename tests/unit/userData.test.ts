@@ -189,7 +189,7 @@ describe("buildDataExport", () => {
         credentials: {
           anthropic: { keyId: "work-key", baseUrl: "https://api.anthropic.com" },
         },
-        selection: { provider: "anthropic", model: "claude-opus-4-8" },
+        selection: { provider: "anthropic", model: "claude-opus-5-5" },
       },
       version: 0,
     });

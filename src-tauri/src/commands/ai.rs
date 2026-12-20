@@ -42,7 +42,7 @@ use crate::commands::secret_store::{secret_store, SecretStore};
 /// TCP connect timeout.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Whole-request timeout (connect + TLS + response body).
-const TOTAL_TIMEOUT: Duration = Duration::from_secs(60);
+const TOTAL_TIMEOUT: Duration = Duration::from_secs(180);
 /// Total attempts = 1 initial + (MAX_RETRIES) retries.
 const MAX_RETRIES: u32 = 1;
 /// Base backoff before the first retry; doubles each retry, plus jitter.
@@ -55,6 +55,16 @@ const BACKOFF_BASE: Duration = Duration::from_millis(500);
 /// Hard cap on the model's response length. Applied to every provider so a
 /// runaway / malicious prompt can't drive unbounded output cost.
 const MAX_RESPONSE_TOKENS: u32 = 1024;
+/// OpenAI's GPT-6 models reason before answering, and reasoning tokens count
+/// toward `max_completion_tokens`, so 1024 would truncate or empty replies.
+/// Used only where `max_completion_tokens` is sent (the `openai` provider).
+const OPENAI_MAX_COMPLETION_TOKENS: u32 = 16_000;
+/// Anthropic's 5.5 models always think (adaptive) and thinking tokens count
+/// toward `max_tokens`, so 1024 would truncate or empty many replies. Used for
+/// the Anthropic adapter only (non-streaming; the cap still bounds cost).
+const ANTHROPIC_MAX_TOKENS: u32 = 16_000;
+/// Beta header enabling server-side refusal fallback on Opus/Sonnet 5.5.
+const ANTHROPIC_FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// Max characters kept from any single injected context string (target name,
 /// firmware string, user_define key/value). Over-long fields are truncated —
 /// this bounds both token cost and the surface for embedded injection text.
@@ -1130,6 +1140,12 @@ fn parse_data_list(body: &Value, name_field: &str) -> Result<Vec<ModelInfo>, Str
     Ok(out)
 }
 
+/// Server-side refusal fallback is only offered on Opus/Sonnet 5.5 (Haiku 5.5
+/// has none and older models may reject it), so gate on the exact model ID.
+fn anthropic_supports_fallback(model: &str) -> bool {
+    matches!(model, "claude-opus-5-5" | "claude-sonnet-5-5")
+}
+
 /// Anthropic Messages API adapter (Claude).
 struct AnthropicAdapter {
     base_url: String,
@@ -1148,35 +1164,63 @@ impl LlmAdapter for AnthropicAdapter {
             .iter()
             .map(|m| json!({ "role": m.role, "content": m.content }))
             .collect();
-        let body = json!({
+        // Never send thinking/temperature/top_p/top_k/prefill/forced tool_choice:
+        // they 400 on the 5.5 models.
+        let mut body = json!({
             "model": model,
-            "max_tokens": MAX_RESPONSE_TOKENS,
+            "max_tokens": ANTHROPIC_MAX_TOKENS,
             "system": system,
             "messages": msgs,
         });
-        client
+        let fallback = anthropic_supports_fallback(model);
+        if fallback {
+            body["fallbacks"] = json!("default");
+        }
+        let mut req = client
             .post(format!(
                 "{}/v1/messages",
                 self.base_url.trim_end_matches('/')
             ))
             .header("x-api-key", api_key)
             .header("anthropic-version", "2023-06-01")
-            .header("content-type", "application/json")
-            .json(&body)
+            .header("content-type", "application/json");
+        if fallback {
+            req = req.header("anthropic-beta", ANTHROPIC_FALLBACK_BETA);
+        }
+        req.json(&body)
     }
 
     fn parse_response(&self, body: &Value) -> Result<String, String> {
-        body.get("content")
+        let stop_reason = body.get("stop_reason").and_then(|s| s.as_str());
+        if stop_reason == Some("refusal") {
+            let category = body
+                .get("stop_details")
+                .and_then(|d| d.get("category"))
+                .and_then(|c| c.as_str())
+                .filter(|c| !c.is_empty());
+            return Err(match category {
+                Some(c) => format!("The model declined this request (category: {c})."),
+                None => "The model declined this request.".to_string(),
+            });
+        }
+        // Keep only `text` blocks; `thinking` blocks may precede them.
+        let mut text = body
+            .get("content")
             .and_then(|c| c.as_array())
             .map(|parts| {
                 parts
                     .iter()
+                    .filter(|p| p.get("type").and_then(|t| t.as_str()) == Some("text"))
                     .filter_map(|p| p.get("text").and_then(|t| t.as_str()))
                     .collect::<Vec<_>>()
                     .join("")
             })
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| "Anthropic response had no text content".to_string())
+            .ok_or_else(|| "Anthropic response had no text content".to_string())?;
+        if stop_reason == Some("max_tokens") {
+            text.push_str("\n\n(response truncated)");
+        }
+        Ok(text)
     }
 
     fn build_models_request(
@@ -1205,6 +1249,9 @@ struct OpenAiCompatAdapter {
     base_url: String,
     /// Ollama and other local servers accept an empty key.
     requires_key: bool,
+    /// OpenAI's current models take `max_completion_tokens` (`max_tokens` is
+    /// deprecated there); other compatible providers still expect `max_tokens`.
+    uses_max_completion_tokens: bool,
 }
 
 impl LlmAdapter for OpenAiCompatAdapter {
@@ -1221,9 +1268,14 @@ impl LlmAdapter for OpenAiCompatAdapter {
         for m in messages {
             msgs.push(json!({ "role": m.role, "content": m.content }));
         }
+        let (limit_key, limit) = if self.uses_max_completion_tokens {
+            ("max_completion_tokens", OPENAI_MAX_COMPLETION_TOKENS)
+        } else {
+            ("max_tokens", MAX_RESPONSE_TOKENS)
+        };
         let body = json!({
             "model": model,
-            "max_tokens": MAX_RESPONSE_TOKENS,
+            limit_key: limit,
             "messages": msgs,
         });
         let mut req = client
@@ -1327,16 +1379,19 @@ fn make_adapter(
             Ok(Box::new(OpenAiCompatAdapter {
                 base_url: base,
                 requires_key: true,
+                uses_max_completion_tokens: provider == "openai",
             }))
         }
         "ollama" => Ok(Box::new(OpenAiCompatAdapter {
             base_url: base,
             requires_key: false,
+            uses_max_completion_tokens: false,
         })),
         // Unknown provider but a base URL was supplied → treat as OpenAI-compat.
         _ if base_url_override.is_some() => Ok(Box::new(OpenAiCompatAdapter {
             base_url: base,
             requires_key: true,
+            uses_max_completion_tokens: false,
         })),
         _ => Err(format!("Unknown AI provider: {provider}")),
     }
@@ -1599,17 +1654,17 @@ async fn fetch_models(
 /// live [`ai_list_models`] call supersedes this whenever a key is present.
 fn static_models(provider: &str) -> Vec<ModelInfo> {
     let ids: &[&str] = match provider {
-        "anthropic" => &["claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5"],
-        "openai" => &["gpt-5", "gpt-5-mini", "gpt-4.1"],
-        "gemini" => &["gemini-2.5-pro", "gemini-2.5-flash"],
+        "anthropic" => &["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+        "openai" => &["gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"],
+        "gemini" => &["gemini-3.8-flash", "gemini-3.5-flash-lite"],
         "openrouter" => &[
-            "anthropic/claude-sonnet-4.6",
-            "openai/gpt-5",
-            "google/gemini-2.5-pro",
+            "anthropic/claude-sonnet-5.5",
+            "openai/gpt-6.2-sol",
+            "google/gemini-3.8-flash",
         ],
         "groq" => &["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
         "mistral" => &["mistral-large-latest", "mistral-small-latest"],
-        "ollama" => &["llama3.1", "qwen2.5", "mistral"],
+        "ollama" => &["llama3.1:8b", "qwen3:8b", "gemma3:4b"],
         _ => &[],
     };
     ids.iter()
@@ -2671,6 +2726,131 @@ mod tests {
         // Unknown provider only works with an explicit base URL override.
         assert!(make_adapter("acme", None).is_err());
         assert!(make_adapter("acme", Some("https://acme.test/v1")).is_ok());
+    }
+
+    // ---- Anthropic request/response (Claude 5.5) ----
+
+    fn anthropic_request(model: &str) -> reqwest::Request {
+        let adapter = make_adapter("anthropic", None).unwrap();
+        let client = reqwest::Client::new();
+        let msgs = [ChatMessageDto {
+            role: "user".into(),
+            content: "hi".into(),
+        }];
+        adapter
+            .build_request(&client, model, "k", "sys", &msgs)
+            .build()
+            .unwrap()
+    }
+
+    fn body_json(req: &reqwest::Request) -> Value {
+        serde_json::from_slice(req.body().unwrap().as_bytes().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn anthropic_request_has_exact_keys_and_limits() {
+        let req = anthropic_request("claude-haiku-5-5");
+        let body = body_json(&req);
+        let mut keys: Vec<&str> = body
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(|k| k.as_str())
+            .collect();
+        keys.sort();
+        assert_eq!(keys, ["max_tokens", "messages", "model", "system"]);
+        assert_eq!(body["max_tokens"], 16000);
+        assert_eq!(
+            req.headers().get("anthropic-version").unwrap(),
+            "2023-06-01"
+        );
+        assert!(req.headers().get("anthropic-beta").is_none());
+    }
+
+    #[test]
+    fn anthropic_fallback_only_for_opus_and_sonnet_5_5() {
+        for m in ["claude-opus-5-5", "claude-sonnet-5-5"] {
+            let req = anthropic_request(m);
+            let body = body_json(&req);
+            assert_eq!(body["fallbacks"], "default", "{m}");
+            assert_eq!(
+                req.headers().get("anthropic-beta").unwrap(),
+                "server-side-fallback-2026-07-01"
+            );
+            for banned in ["thinking", "temperature", "top_p", "top_k", "tool_choice"] {
+                assert!(body.get(banned).is_none(), "{banned} must not be sent");
+            }
+        }
+        for m in ["claude-haiku-5-5", "claude-sonnet-4-6", "claude-opus-5-5-x"] {
+            let req = anthropic_request(m);
+            assert!(body_json(&req).get("fallbacks").is_none(), "{m}");
+            assert!(req.headers().get("anthropic-beta").is_none(), "{m}");
+        }
+    }
+
+    #[test]
+    fn anthropic_parse_skips_thinking_blocks() {
+        let adapter = make_adapter("anthropic", None).unwrap();
+        let body = json!({
+            "stop_reason": "end_turn",
+            "content": [
+                { "type": "thinking", "thinking": "secret", "text": "should not appear" },
+                { "type": "text", "text": "Hello" }
+            ]
+        });
+        assert_eq!(adapter.parse_response(&body).unwrap(), "Hello");
+    }
+
+    #[test]
+    fn anthropic_parse_refusal_and_truncation() {
+        let adapter = make_adapter("anthropic", None).unwrap();
+        let refusal = json!({ "stop_reason": "refusal", "content": [] });
+        assert_eq!(
+            adapter.parse_response(&refusal).unwrap_err(),
+            "The model declined this request."
+        );
+        let with_cat = json!({
+            "stop_reason": "refusal",
+            "stop_details": { "category": "cyber" },
+            "content": [{ "type": "text", "text": "partial" }]
+        });
+        let err = adapter.parse_response(&with_cat).unwrap_err();
+        assert!(err.contains("declined") && err.contains("cyber"), "{err}");
+        let cut = json!({
+            "stop_reason": "max_tokens",
+            "content": [{ "type": "text", "text": "abc" }]
+        });
+        assert!(adapter
+            .parse_response(&cut)
+            .unwrap()
+            .ends_with("(response truncated)"));
+    }
+
+    #[test]
+    fn openai_uses_max_completion_tokens_others_keep_max_tokens() {
+        let client = reqwest::Client::new();
+        let limit = |provider: &str| {
+            let req = make_adapter(provider, None)
+                .unwrap()
+                .build_request(&client, "m", "k", "sys", &[])
+                .build()
+                .unwrap();
+            body_json(&req)
+        };
+        let o = limit("openai");
+        assert_eq!(o["max_completion_tokens"], 16_000);
+        assert!(o.get("max_tokens").is_none());
+        for p in ["gemini", "openrouter", "groq", "mistral", "ollama"] {
+            let b = limit(p);
+            assert_eq!(b["max_tokens"], 1024, "{p}");
+            assert!(b.get("max_completion_tokens").is_none(), "{p}");
+        }
+    }
+
+    #[test]
+    fn static_models_default_first() {
+        assert_eq!(static_models("anthropic")[0].id, "claude-opus-5-5");
+        assert_eq!(static_models("openai")[0].id, "gpt-6.2-sol");
     }
 
     /// Host the adapter would actually call for one completion request, plus the

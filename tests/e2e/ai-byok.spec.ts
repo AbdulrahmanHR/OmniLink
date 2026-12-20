@@ -19,8 +19,8 @@ test.describe("BYOK keys-only + remembered chat selection", () => {
       ai_set_api_key: null,
       ai_has_api_key: true,
       ai_list_models: [
-        { id: "claude-opus-4-8", name: "Claude Opus 4.8" },
-        { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6" },
+        { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
+        { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
       ],
       ai_send_message: { content: "ok", suggestion: null },
     });
@@ -39,9 +39,9 @@ test.describe("BYOK keys-only + remembered chat selection", () => {
     const modelSelect = page.getByTestId("chat-model-select");
     await expect(providerSelect).toBeVisible();
     await providerSelect.selectOption("anthropic");
-    await modelSelect.selectOption("claude-sonnet-4-6");
+    await modelSelect.selectOption("claude-sonnet-5-5");
     await expect(providerSelect).toHaveValue("anthropic");
-    await expect(modelSelect).toHaveValue("claude-sonnet-4-6");
+    await expect(modelSelect).toHaveValue("claude-sonnet-5-5");
 
     // Open chat panel is accessible.
     await expectNoSeriousA11y(page);
@@ -51,7 +51,7 @@ test.describe("BYOK keys-only + remembered chat selection", () => {
     await page.getByRole("button", { name: /open omnia assistant/i }).click();
     await expect(page.getByTestId("chat-provider-select")).toHaveValue("anthropic");
     await expect(page.getByTestId("chat-model-select")).toHaveValue(
-      "claude-sonnet-4-6"
+      "claude-sonnet-5-5"
     );
   });
 });

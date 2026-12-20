@@ -64,7 +64,7 @@ describe("migrateByokState — v1.6.3 multi-config → per-provider credentials"
       keyId: "cfg-xyz",
     });
     // Default selection comes from the previously-active config.
-    expect(migrated.selection).toEqual({ provider: "openai", model: "gpt-5-mini" });
+    expect(migrated.selection).toEqual({ provider: "openai", model: "gpt-6.1-terra" });
     // Obsolete fields are dropped.
     expect(migrated.configs).toBeUndefined();
     expect(migrated.configOrder).toBeUndefined();
@@ -124,7 +124,7 @@ describe("migrateByokState — pre-v1.6.3 flat → selection", () => {
     };
     migrateByokState(state as never);
     const migrated = state as Record<string, unknown>;
-    expect(migrated.selection).toEqual({ provider: "openai", model: "gpt-4.1" });
+    expect(migrated.selection).toEqual({ provider: "openai", model: "gpt-6-luna" });
     // No keyId overrides — flat keys already live under the provider slot.
     expect(migrated.credentials).toEqual({});
     expect(migrated.provider).toBeUndefined();
@@ -159,7 +159,7 @@ describe("migrateByokState — production rehydrate path (regression for the gua
     expect((m.credentials as Record<string, unknown>).openai).toEqual({
       keyId: "cfg-xyz",
     });
-    expect(m.selection).toEqual({ provider: "openai", model: "gpt-5-mini" });
+    expect(m.selection).toEqual({ provider: "openai", model: "gpt-6.1-terra" });
     expect(m.configs).toBeUndefined();
   });
 
@@ -181,7 +181,7 @@ describe("migrateByokState — production rehydrate path (regression for the gua
     migrateByokState(state as never);
     expect((state as Record<string, unknown>).selection).toEqual({
       provider: "openai",
-      model: "gpt-4.1",
+      model: "gpt-6-luna",
     });
   });
 });
@@ -190,7 +190,7 @@ describe("migrateByokState — idempotency + fresh install", () => {
   it("is a no-op once on the new shape with no legacy fields (idempotent run twice)", () => {
     const state = {
       credentials: { openai: { keyId: "cfg-xyz" } },
-      selection: { provider: "openai", model: "gpt-5" },
+      selection: { provider: "openai", model: "gpt-6.2-sol" },
     };
     const snapshot = JSON.parse(JSON.stringify(state));
     migrateByokState(state as never);
@@ -205,6 +205,48 @@ describe("migrateByokState — idempotency + fresh install", () => {
     expect((state as Record<string, unknown>).selection).toEqual({
       provider: "anthropic",
       model: PROVIDERS.anthropic.models[0],
+    });
+  });
+});
+
+describe("migrateByokState — retired model IDs", () => {
+  it.each([
+    ["openai", "gpt-5", "gpt-6.2-sol"],
+    ["openai", "gpt-5-mini", "gpt-6.1-terra"],
+    ["gemini", "gemini-2.5-pro", "gemini-3.8-flash"],
+    ["gemini", "gemini-2.5-flash", "gemini-3.5-flash-lite"],
+  ])("moves %s/%s to %s on load (idempotent, keeps credentials)", (provider, model, next) => {
+    const state = {
+      credentials: { [provider]: { keyId: "cfg-k" } },
+      selection: { provider, model },
+    };
+    migrateByokState(state as never);
+    migrateByokState(state as never);
+    expect(state.selection).toEqual({ provider, model: next });
+    expect(state.credentials).toEqual({ [provider]: { keyId: "cfg-k" } });
+  });
+
+  it("leaves still-served and unrelated selections alone", () => {
+    for (const sel of [
+      { provider: "anthropic", model: "claude-opus-4-8" },
+      { provider: "anthropic", model: "claude-sonnet-4-6" },
+      { provider: "openai", model: "gpt-6-luna" },
+      { provider: "openai", model: "constructor" }, // inherited key, not a mapping
+      { provider: "ollama", model: "gpt-5" }, // custom local tag, not OpenAI's
+      { provider: "openrouter", model: "openai/gpt-5" },
+    ]) {
+      const state = { credentials: {}, selection: { ...sel } };
+      migrateByokState(state as never);
+      expect(state.selection).toEqual(sel);
+    }
+  });
+
+  it("migrates a retired model coming out of the legacy flat shape too", () => {
+    const state = { provider: "gemini", models: { gemini: "gemini-2.5-pro" } };
+    migrateByokState(state as never);
+    expect((state as Record<string, unknown>).selection).toEqual({
+      provider: "gemini",
+      model: "gemini-3.8-flash",
     });
   });
 });
@@ -225,7 +267,7 @@ describe("activeSend selector", () => {
 
   it("uses a credential's overridden keyId + baseUrl when present", () => {
     const send = activeSend({
-      selection: { provider: "openai", model: "gpt-5" },
+      selection: { provider: "openai", model: "gpt-6.2-sol" },
       credentials: { openai: { keyId: "cfg-xyz", baseUrl: "https://proxy/v1" } },
     });
     expect(send.keyId).toBe("cfg-xyz");
