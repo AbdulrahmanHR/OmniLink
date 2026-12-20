@@ -1,7 +1,12 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { MapPinOff } from "lucide-react";
-import maplibregl, { type Map as MapLibreMap } from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+import type { Map as MapLibreMap } from "maplibre-gl";
+// maplibre-gl 6 is ESM-only and no longer inlines its worker as a blob. Under a
+// bundler it cannot locate the worker file on its own, so Vite bundles it as a
+// separate asset and we hand MapLibre that URL before any map is created.
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 // NOTE: `maplibre-gl/dist/maplibre-gl.css` is deliberately NOT imported here.
 // A JS-imported stylesheet is unlayered, and unlayered CSS outranks every
 // Tailwind v4 utility — `.maplibregl-map { position: relative }` then beat the
@@ -23,6 +28,9 @@ import {
 } from "./flight-map-context";
 import { PathLayer } from "./PathLayer";
 import { SignalHeatLayer } from "./SignalHeatLayer";
+
+// Must run before the first `new maplibregl.Map(...)`; see the worker import.
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 interface FlightMapProps {
   /** Ordered path samples. Points without a real GPS fix must be filtered out. */

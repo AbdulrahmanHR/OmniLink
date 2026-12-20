@@ -14,10 +14,8 @@
  * ({@link toMapLibreColor} — read its note before touching it).
  */
 
-import maplibregl, {
-  type Map as MapLibreMap,
-  type StyleSpecification,
-} from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 
 /* -------------------------------------------------------------------------- */
 /* CSS colour → MapLibre colour                                               */
@@ -29,9 +27,10 @@ import maplibregl, {
  * `rgb()`/`rgba()` and `hsl()`/`hsla()`, in both legacy-comma and CSS Color 4
  * space-separated form. Anything matching this is handed through untouched.
  *
- * `oklch()`, `oklab()`, `lab()`, `hwb()` and `color()` are **not** in that list —
- * `Color.parse` returns `undefined` for them, which is what makes a style
- * invalid. See {@link toMapLibreColor}.
+ * `lab()`, `hwb()` and `color()` are **not** in that list — `Color.parse`
+ * returns `undefined` for them, which is what makes a style invalid. `oklch()`
+ * and `oklab()` were not either until maplibre-gl 6.19 (style spec 27); they are
+ * still converted rather than passed through. See {@link toMapLibreColor}.
  */
 const MAPLIBRE_PARSEABLE = /^(?:#[0-9a-f]{3,8}$|rgba?\(|hsla?\()/i;
 
@@ -124,14 +123,16 @@ function oklabToSrgb(L: number, a: number, b: number): [number, number, number] 
  * Why this exists — do not "simplify" it away: this project's theme tokens in
  * `src/index.css` are authored in `oklch()`, and current engines (WebKitGTK
  * 2.52, Chromium 149) return the **computed** value of `background-color` as
- * `oklch(...)` too. MapLibre's colour parser has no OKLCH support, so feeding it
- * one makes the whole style invalid:
+ * `oklch(...)` too. MapLibre's colour parser had no OKLCH support before
+ * maplibre-gl 6.19, so feeding it one made the whole style invalid:
  *
  *     layers[0].paint.background-color: color expected, "oklch(0.2 0.012 240)" found
  *
  * An invalid style never loads → `map.on("load")` never fires → no layers, no
  * `fitBounds`, a permanently blank canvas. That shipped in 3.0.3. Converting
- * here, deterministically and without a DOM, keeps the whole path unit-testable.
+ * here, deterministically and without a DOM, keeps the whole path unit-testable
+ * and pinned to measured engine output, and it still guards the forms MapLibre
+ * cannot parse (`lab()`, `color()`, ...).
  *
  * - Already-MapLibre-parseable input (hex, `rgb()`/`rgba()`, `hsl()`/`hsla()`)
  *   is returned verbatim — no double conversion, no precision loss.

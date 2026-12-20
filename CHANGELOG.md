@@ -18,10 +18,9 @@ All notable changes to OmniLink are documented here. This project adheres to
 ## [Unreleased]
 
 - Dev dependencies: vitest 3.2 to 5.1. This clears the last `npm audit` findings
-  (tinypool, critical; @vitest/mocker, moderate). Vite stays on 7.
+  (tinypool, critical; @vitest/mocker, moderate).
 - vite-node is no longer pulled in by vitest, so it is now an explicit
-  devDependency (5.3, the last line that supports Vite 7). The `build:*` scripts
-  work as before.
+  devDependency. The `build:*` scripts work as before.
 - Dev dependencies: Vite 7 to 8, @vitejs/plugin-react 4 to 6, vite-node 5.3
   to 6. Vite 8 bundles with Rolldown, so the charts chunk in `vite.config.ts`
   moved from `rollupOptions.manualChunks` to `rolldownOptions.codeSplitting`.
@@ -30,6 +29,9 @@ All notable changes to OmniLink are documented here. This project adheres to
 - Dependencies: i18next 26 to 27 and react-i18next 17 to 18. A small type
   declaration keeps the v26 `t()` typing for keys with optional parameters.
   The four locales render as before.
+- Dependencies: maplibre-gl 5.24 to 6.23. Version 6 is ESM-only, so the map
+  imports it as a namespace and hands it a Vite-bundled worker URL. Theme
+  colours are still converted from OKLCH, though the style spec now parses it.
 
 ## [3.0.5] — 2026-12-20
 
