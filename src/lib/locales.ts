@@ -14,9 +14,10 @@ export const LANGUAGES = [
   { code: "en", label: "English", dir: "ltr" },
   { code: "es", label: "Español", dir: "ltr" },
   { code: "zh", label: "中文", dir: "ltr" },
+  { code: "km", label: "ខ្មែរ", dir: "ltr" },
 ] as const;
 
-/** A supported UI-language code (`"en"` | `"es"` | `"zh"`). */
+/** A supported UI-language code (`"en"` | `"es"` | `"zh"` | `"km"`). */
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 
 /** Text direction of a registered locale. */

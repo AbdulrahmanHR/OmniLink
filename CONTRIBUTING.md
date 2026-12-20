@@ -171,7 +171,7 @@ that any of this runs on real gear.
 
 ### Other good first contributions
 
-- **Translations** — `src/locales/{en,es,zh}/translation.json`, at strict key parity.
+- **Translations** — `src/locales/{en,es,zh,km}/translation.json`, at strict key parity.
   See [`docs/TRANSLATIONS.md`](docs/TRANSLATIONS.md).
 - **Documentation fixes**, including to this file and to the hardware protocols. An
   unclear protocol is a defect in the protocol.
@@ -537,13 +537,14 @@ const { t } = useTranslation();
 ```
 
 - Translation files: `src/locales/en/translation.json`,
-  `src/locales/es/translation.json`, and `src/locales/zh/translation.json`.
-- **`en`, `es`, and `zh` must stay at exact key parity.** Adding a key to one
+  `src/locales/es/translation.json`, `src/locales/zh/translation.json`, and
+  `src/locales/km/translation.json`.
+- **`en`, `es`, `zh`, and `km` must stay at exact key parity.** Adding a key to one
   locale and not the others fails `tests/unit/translationStrings.test.ts`. That
   test checks the key set, non-empty values, and `{{placeholder}}` names; it does
-  not compare values against English. If you do not speak Spanish or Chinese, add
-  the English string and copy the English text into `es` and `zh` — a translator
-  can improve it later, but the key must exist.
+  not compare values against English. If you do not speak Spanish, Chinese, or
+  Khmer, add the English string and copy the English text into `es`, `zh`, and
+  `km` — a translator can improve it later, but the key must exist.
 - Adding a locale also means adding it to `LANGUAGES` in `src/lib/locales.ts`
   with its `dir` (`"ltr"` or `"rtl"`); `<html lang>` and `<html dir>` follow it
   automatically. See [`docs/TRANSLATIONS.md`](docs/TRANSLATIONS.md).
