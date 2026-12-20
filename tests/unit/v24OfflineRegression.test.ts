@@ -222,11 +222,11 @@ describe("BYOK / local send path is reachable account-free", () => {
 
   it("the send target resolves purely from the selection + credentials (no account)", () => {
     const target = activeSend({
-      selection: { provider: "ollama", model: "llama3.1" },
+      selection: { provider: "ollama", model: "llama3.1:8b" },
       credentials: {},
     });
     expect(target.provider).toBe("ollama");
-    expect(target.model).toBe("llama3.1");
+    expect(target.model).toBe("llama3.1:8b");
     // Local base URL — the key-slot defaults to the provider id (no account id).
     expect(target.baseUrl).toContain("localhost");
     expect(target.keyId).toBe("ollama");

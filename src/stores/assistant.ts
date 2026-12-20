@@ -637,6 +637,33 @@ interface LegacyByokPersist {
  * Exported so the rehydrate migration is directly unit-testable.
  */
 export function migrateByokState(state: LegacyByokPersist): void {
+  migrateShapeToV172(state);
+  migrateRetiredModels(state);
+}
+
+/**
+ * Model IDs the provider has shut down, mapped to the replacement named in the
+ * provider's own deprecation notice (OpenAI: gpt-5 -> gpt-6.2-sol, gpt-5-mini
+ * -> gpt-6.1-terra; Gemini routes 2.5-pro -> 3.8-flash, 2.5-flash ->
+ * 3.5-flash-lite). Only selections stored under the matching provider move.
+ */
+const RETIRED_MODELS: Partial<Record<AIProvider, Record<string, string>>> = {
+  openai: { "gpt-5": "gpt-6.2-sol", "gpt-5-mini": "gpt-6.1-terra" },
+  gemini: {
+    "gemini-2.5-pro": "gemini-3.8-flash",
+    "gemini-2.5-flash": "gemini-3.5-flash-lite",
+  },
+};
+
+/** Idempotent: rewrite a persisted selection that points at a retired model. */
+function migrateRetiredModels(state: LegacyByokPersist): void {
+  const sel = state.selection;
+  if (!sel) return;
+  const next = RETIRED_MODELS[sel.provider]?.[sel.model];
+  if (next) state.selection = { ...sel, model: next };
+}
+
+function migrateShapeToV172(state: LegacyByokPersist): void {
   const hasMultiConfig =
     !!state.configs && Object.keys(state.configs).length > 0;
   const hasFlat = !!state.provider || !!state.models;

@@ -48,31 +48,31 @@ export const PROVIDERS: Record<AIProvider, ProviderConfig> = {
     kind: "anthropic",
     defaultBaseUrl: "https://api.anthropic.com",
     requiresKey: true,
-    models: ["claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5"],
+    models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
   },
   openai: {
     kind: "openai-compat",
     defaultBaseUrl: "https://api.openai.com/v1",
     requiresKey: true,
-    models: ["gpt-5", "gpt-5-mini", "gpt-4.1"],
+    models: ["gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"],
   },
   gemini: {
     kind: "openai-compat",
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     requiresKey: true,
-    models: ["gemini-2.5-pro", "gemini-2.5-flash"],
+    models: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
   },
   openrouter: {
     kind: "openai-compat",
     defaultBaseUrl: "https://openrouter.ai/api/v1",
     requiresKey: true,
-    models: ["anthropic/claude-sonnet-4.6", "openai/gpt-5", "google/gemini-2.5-pro"],
+    models: ["anthropic/claude-sonnet-5.5", "openai/gpt-6.2-sol", "google/gemini-3.8-flash"],
   },
   ollama: {
     kind: "openai-compat",
     defaultBaseUrl: "http://localhost:11434/v1",
     requiresKey: false,
-    models: ["llama3.1", "qwen2.5", "mistral"],
+    models: ["llama3.1:8b", "qwen3:8b", "gemma3:4b"],
   },
 };
 
