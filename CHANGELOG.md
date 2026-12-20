@@ -15,6 +15,14 @@ All notable changes to OmniLink are documented here. This project adheres to
 > has been edited away below. A changelog quietly rewritten after the event is worth
 > less than one that says what it said and is corrected in the open.
 
+## [Unreleased]
+
+- Dev dependencies: vitest 3.2 to 5.1. This clears the last `npm audit` findings
+  (tinypool, critical; @vitest/mocker, moderate). Vite stays on 7.
+- vite-node is no longer pulled in by vitest, so it is now an explicit
+  devDependency (5.3, the last line that supports Vite 7). The `build:*` scripts
+  work as before.
+
 ## [3.0.5] — 2026-12-20
 
 **"Two more languages, and a plainer warning."** Contributors added Chinese
