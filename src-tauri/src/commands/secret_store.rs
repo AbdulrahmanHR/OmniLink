@@ -7,10 +7,10 @@
 //! [`SecretStore`] trait so the storage backend can vary without touching the
 //! command handlers:
 //!
-//! * [`KeychainStore`] — the OS secret store via the `keyring` crate (pure-Rust
-//!   Secret Service over zbus on Linux, native Keychain on macOS, native
-//!   Credential Manager on Windows). One credential per key slot, service
-//!   `"omnilink"`.
+//! * [`KeychainStore`] — the OS secret store via `keyring-core` and keyring 4's
+//!   per-platform stores (pure-Rust Secret Service over zbus on Linux, native
+//!   Keychain on macOS, native Credential Manager on Windows). One credential
+//!   per key slot, service `"omnilink"`.
 //! * [`FileStore`] — the legacy `0600` plaintext-JSON `ai_keys.json` under the
 //!   app data dir. Kept VERBATIM as the guaranteed fallback for headless /
 //!   no-daemon environments (CI, WSL) where no secret service is reachable.
@@ -25,17 +25,26 @@
 //! there is no regression and `cargo build`/`cargo test` stay green without a
 //! secret service.
 //!
-//! NOTE: keyring's synchronous `Entry` blocks internally on the async
-//! Secret-Service backend. Calling it directly from inside a `tokio` async task
-//! (e.g. the async `ai_send_message` / `ai_list_models` commands) risks a
-//! "cannot start a runtime from within a runtime" panic, so those call sites
+//! Entries written by keyring 3 are read and updated in place by the keyring 4
+//! stores: the Secret Service store looks items up by `service` + `username`
+//! (keyring 3 items carry those plus `target`/`application`), the macOS store
+//! uses the same login-keychain generic password (service + account), and the
+//! Windows store the same `"{slot}.omnilink"` generic credential with a UTF-16
+//! blob. The store is opened per operation, as keyring 3 did, so a secret
+//! service that starts or restarts after the app is picked up on the next call.
+//! (keyring 4's `v1` wrapper opens it once per process and keeps a failure.)
+//!
+//! NOTE: keyring's synchronous `Entry` blocks on D-Bus / OS I/O. Calling it
+//! directly from inside a `tokio` async task (e.g. the async `ai_send_message` /
+//! `ai_list_models` commands) would stall a runtime worker, so those call sites
 //! route the store access through `tokio::task::spawn_blocking`. The synchronous
 //! CRUD commands call the store directly.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use keyring::{Entry, Error as KeyringError};
+use keyring_core::{api::CredentialStore, Entry, Error as KeyringError};
 use tauri::{AppHandle, Manager};
 
 /// The OS-keychain service name every OmniLink credential is stored under. The
@@ -163,7 +172,31 @@ impl KeychainStore {
     }
 
     fn entry(&self, slot: &str) -> Result<Entry, KeyringError> {
-        Entry::new(KEYCHAIN_SERVICE, slot)
+        Entry::new_in_store(&open_platform_store()?, KEYCHAIN_SERVICE, slot)
+    }
+}
+
+/// Open the OS credential store with its default configuration, which is what
+/// keyring 4's `v1` feature installs and matches what keyring 3 used: on Linux
+/// a fresh Secret Service connection (default collection), on macOS the login
+/// keychain, on Windows the Credential Manager with `"{user}.{service}"`
+/// targets. Called per operation, never cached.
+fn open_platform_store() -> Result<Arc<CredentialStore>, KeyringError> {
+    #[cfg(target_os = "linux")]
+    {
+        Ok(zbus_secret_service_keyring_store::Store::new()?)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Ok(apple_native_keyring_store::keychain::Store::new()?)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Ok(windows_native_keyring_store::Store::new()?)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        Err(KeyringError::NoDefaultStore)
     }
 }
 
@@ -761,6 +794,61 @@ mod tests {
         store.set(&slot, "sk-real-roundtrip").unwrap();
         assert_eq!(store.get(&slot).as_deref(), Some("sk-real-roundtrip"));
         assert!(store.has(&slot));
+        store.delete(&slot).unwrap();
+        assert!(store.get(&slot).is_none());
+    }
+
+    /// Keys saved by keyring 3 must still be found after the keyring 4 upgrade.
+    /// Writes an item laid out exactly as keyring 3.6's Secret Service backend
+    /// wrote one (default collection; attributes `service`, `username`,
+    /// `target = "default"`, `application = "rust-keyring"`), then reads,
+    /// overwrites and deletes it through [`KeychainStore`]. Uses a throwaway
+    /// slot. Linux desktop only:
+    /// `cargo test -- --ignored keychain_store_reads_keyring3_items`.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "requires a live Secret Service (Linux desktop only)"]
+    fn keychain_store_reads_keyring3_items() {
+        use secret_service::{blocking::SecretService, EncryptionType};
+        use std::collections::HashMap;
+
+        let slot = format!("omnilink-test-v3-slot-{}", std::process::id());
+        let ss = SecretService::connect(EncryptionType::Dh).unwrap();
+        let collection = ss.get_default_collection().unwrap();
+        if collection.is_locked().unwrap() {
+            collection.unlock().unwrap();
+        }
+        let v3_attributes = HashMap::from([
+            ("service", KEYCHAIN_SERVICE),
+            ("username", slot.as_str()),
+            ("target", "default"),
+            ("application", "rust-keyring"),
+        ]);
+        collection
+            .create_item(
+                &format!("{slot}@{KEYCHAIN_SERVICE}:default (keyring v3.6.3)"),
+                v3_attributes,
+                b"sk-written-by-v3",
+                true,
+                "text/plain",
+            )
+            .unwrap();
+
+        let store = KeychainStore::new();
+        assert_eq!(store.get(&slot).as_deref(), Some("sk-written-by-v3"));
+
+        // Saving again updates the keyring 3 item in place: still one match, so
+        // later reads can't become ambiguous.
+        store.set(&slot, "sk-updated-by-v4").unwrap();
+        assert_eq!(store.get(&slot).as_deref(), Some("sk-updated-by-v4"));
+        let found = ss
+            .search_items(HashMap::from([
+                ("service", KEYCHAIN_SERVICE),
+                ("username", slot.as_str()),
+            ]))
+            .unwrap();
+        assert_eq!(found.unlocked.len() + found.locked.len(), 1);
+
         store.delete(&slot).unwrap();
         assert!(store.get(&slot).is_none());
     }

@@ -1744,8 +1744,8 @@ pub async fn ai_send_message(
 
     // Read the key backend-side at request time (from the per-config slot, or
     // the provider slot for back-compat); never echo it back. keyring's Entry
-    // blocks internally, so run the (keychain-first) store lookup on a blocking
-    // thread to avoid a "runtime within a runtime" panic inside this async task.
+    // blocks on D-Bus / OS I/O, so run the (keychain-first) store lookup on a
+    // blocking thread rather than stalling a runtime worker in this async task.
     let slot = key_slot(&provider, key_id.as_deref());
     let lookup_slot = slot.clone();
     let store = secret_store(&app);
@@ -1796,7 +1796,7 @@ pub async fn ai_list_models(
     let adapter = make_adapter(&provider, base_url.as_deref())?;
     let slot = key_slot(&provider, key_id.as_deref());
     // Async context: run the keychain-first lookup on a blocking thread (keyring
-    // blocks internally) to avoid a "runtime within a runtime" panic.
+    // blocks on D-Bus / OS I/O) rather than stalling a runtime worker.
     let store = secret_store(&app);
     let api_key = tokio::task::spawn_blocking(move || store.get(&slot))
         .await
