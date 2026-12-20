@@ -27,6 +27,9 @@ All notable changes to OmniLink are documented here. This project adheres to
   moved from `rollupOptions.manualChunks` to `rolldownOptions.codeSplitting`.
   The production JavaScript is about 2% smaller, split into a few more shared
   chunks. The `build:*` scripts work as before.
+- Dependencies: i18next 26 to 27 and react-i18next 17 to 18. A small type
+  declaration keeps the v26 `t()` typing for keys with optional parameters.
+  The four locales render as before.
 
 ## [3.0.5] — 2026-12-20
 
