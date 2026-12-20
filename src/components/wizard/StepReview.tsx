@@ -363,6 +363,24 @@ export function StepReview() {
         <FlashError error={flash.error} log={flash.log} onRetry={resetFlash} />
       ) : (
         <>
+          {/* Honest notice: flashing has never touched a real radio. Always
+              shown next to Start Flash; not dismissable and not a gate. */}
+          <div
+            role="alert"
+            data-testid="review-untested-hardware-warning"
+            className="flex items-start gap-2 rounded-md border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-status-warning"
+          >
+            <TriangleAlert
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <p className="font-semibold">
+                {t("wizard.review.untestedHardware.title")}
+              </p>
+              <p>{t("wizard.review.untestedHardware.body")}</p>
+            </div>
+          </div>
           <div className="flex items-start gap-2 rounded-md border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-status-warning">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{t("wizard.review.warning")}</span>

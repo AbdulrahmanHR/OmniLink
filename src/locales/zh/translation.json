@@ -686,6 +686,10 @@
       "summaryTitle": "配置摘要",
       "traditionalBinding": "传统（对频按键）",
       "warning": "刷写过程中请勿断开设备或关闭电源。",
+      "untestedHardware": {
+        "title": "尚未在真实硬件上测试",
+        "body": "OmniLink 的刷写功能仅在模拟设备上测试过，从未刷写过真实的 ExpressLRS 遥控器或接收机。仅当你能通过其他方式恢复设备时才继续（例如使用官方 ExpressLRS Configurator）。"
+      },
       "identityBlocked": "刷写已阻止：该端口上次检测到的设备不是此处选择的型号，因此本次刷写已被拒绝。请选择与你的硬件匹配的型号——或重新连接设备，让 OmniLink 重新检查。",
       "fields": {
         "brand": "品牌",

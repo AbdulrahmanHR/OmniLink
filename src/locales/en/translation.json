@@ -686,6 +686,10 @@
       "summaryTitle": "Configuration summary",
       "traditionalBinding": "Traditional (bind button)",
       "warning": "Don't disconnect or power off the device while flashing.",
+      "untestedHardware": {
+        "title": "Not yet tested on real hardware",
+        "body": "OmniLink's flashing has only been tested against simulated devices. It has never flashed a real ExpressLRS radio. Only continue if you can recover the device another way (for example with the official ExpressLRS Configurator)."
+      },
       "identityBlocked": "Flash blocked: the last device seen on this port isn't the model selected here, so this flash was already refused. Pick the model that matches your hardware — or connect the device again so OmniLink can re-check it.",
       "fields": {
         "brand": "Brand",

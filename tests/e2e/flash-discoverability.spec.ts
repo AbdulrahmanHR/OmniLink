@@ -151,4 +151,35 @@ test.describe("Flashing discoverability", () => {
 
     await expectNoSeriousA11y(page);
   });
+
+  test("warns on the review step that flashing is untested on real hardware", async ({
+    page,
+  }) => {
+    await installTauriMock(page, {
+      fetch_firmware_releases: releasePayload([
+        { tag: "3.5.3", prerelease: false },
+      ]),
+    });
+    await gotoFrequencyStep(page);
+
+    const main = page.locator("main");
+    await main.getByRole("button", { name: /2\.4 GHz/ }).first().click();
+    await main.getByRole("button", { name: /3\.5\.3/ }).click();
+    await main.getByRole("button", { name: /UART/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await main.getByRole("button", { name: /Traditional binding/ }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+
+    const warning = main.getByTestId("review-untested-hardware-warning");
+    await expect(warning).toBeVisible();
+    await expect(warning).toHaveAttribute("role", "alert");
+    await expect(warning).toContainText("Not yet tested on real hardware");
+    await expect(warning).toContainText("never flashed a real ExpressLRS radio");
+    // A notice only: the flash action is still offered, ungated.
+    await expect(
+      main.getByRole("button", { name: "Flash", exact: true })
+    ).toBeEnabled();
+
+    await expectNoSeriousA11y(page);
+  });
 });
