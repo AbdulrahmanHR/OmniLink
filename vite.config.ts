@@ -60,26 +60,30 @@ export default defineConfig(async () => ({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // Isolate the heavy charting libs (recharts + d3) into their own vendor
         // chunk. They are only referenced from the lazily-loaded telemetry
         // route, so this chunk stays out of the initial bundle.
-        manualChunks(id: string) {
-          if (id.includes("node_modules")) {
-            if (
-              id.includes("recharts") ||
-              id.includes("/d3-") ||
-              id.includes("victory-vendor")
-            ) {
-              return "charts";
-            }
-          }
+        //
+        // Vite 8 bundles with Rolldown: `rollupOptions` became `rolldownOptions`
+        // and `manualChunks` became a `codeSplitting` group. Same split as before.
+        codeSplitting: {
+          groups: [
+            {
+              name: "charts",
+              test: (id: string) =>
+                id.includes("node_modules") &&
+                (id.includes("recharts") ||
+                  id.includes("/d3-") ||
+                  id.includes("victory-vendor")),
+            },
+          ],
         },
       },
     },
