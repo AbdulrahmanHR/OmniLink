@@ -55,6 +55,10 @@ const BACKOFF_BASE: Duration = Duration::from_millis(500);
 /// Hard cap on the model's response length. Applied to every provider so a
 /// runaway / malicious prompt can't drive unbounded output cost.
 const MAX_RESPONSE_TOKENS: u32 = 1024;
+/// OpenAI's GPT-6 models reason before answering, and reasoning tokens count
+/// toward `max_completion_tokens`, so 1024 would truncate or empty replies.
+/// Used only where `max_completion_tokens` is sent (the `openai` provider).
+const OPENAI_MAX_COMPLETION_TOKENS: u32 = 16_000;
 /// Anthropic's 5.5 models always think (adaptive) and thinking tokens count
 /// toward `max_tokens`, so 1024 would truncate or empty many replies. Used for
 /// the Anthropic adapter only (non-streaming; the cap still bounds cost).
@@ -1264,14 +1268,14 @@ impl LlmAdapter for OpenAiCompatAdapter {
         for m in messages {
             msgs.push(json!({ "role": m.role, "content": m.content }));
         }
-        let limit_key = if self.uses_max_completion_tokens {
-            "max_completion_tokens"
+        let (limit_key, limit) = if self.uses_max_completion_tokens {
+            ("max_completion_tokens", OPENAI_MAX_COMPLETION_TOKENS)
         } else {
-            "max_tokens"
+            ("max_tokens", MAX_RESPONSE_TOKENS)
         };
         let body = json!({
             "model": model,
-            limit_key: MAX_RESPONSE_TOKENS,
+            limit_key: limit,
             "messages": msgs,
         });
         let mut req = client
@@ -2834,7 +2838,7 @@ mod tests {
             body_json(&req)
         };
         let o = limit("openai");
-        assert_eq!(o["max_completion_tokens"], 1024);
+        assert_eq!(o["max_completion_tokens"], 16_000);
         assert!(o.get("max_tokens").is_none());
         for p in ["gemini", "openrouter", "groq", "mistral", "ollama"] {
             let b = limit(p);

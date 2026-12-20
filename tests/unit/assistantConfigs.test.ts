@@ -124,7 +124,7 @@ describe("migrateByokState — pre-v1.6.3 flat → selection", () => {
     };
     migrateByokState(state as never);
     const migrated = state as Record<string, unknown>;
-    expect(migrated.selection).toEqual({ provider: "openai", model: "gpt-4.1" });
+    expect(migrated.selection).toEqual({ provider: "openai", model: "gpt-6-luna" });
     // No keyId overrides — flat keys already live under the provider slot.
     expect(migrated.credentials).toEqual({});
     expect(migrated.provider).toBeUndefined();
@@ -181,7 +181,7 @@ describe("migrateByokState — production rehydrate path (regression for the gua
     migrateByokState(state as never);
     expect((state as Record<string, unknown>).selection).toEqual({
       provider: "openai",
-      model: "gpt-4.1",
+      model: "gpt-6-luna",
     });
   });
 });
@@ -230,7 +230,8 @@ describe("migrateByokState — retired model IDs", () => {
     for (const sel of [
       { provider: "anthropic", model: "claude-opus-4-8" },
       { provider: "anthropic", model: "claude-sonnet-4-6" },
-      { provider: "openai", model: "gpt-4.1" },
+      { provider: "openai", model: "gpt-6-luna" },
+      { provider: "openai", model: "constructor" }, // inherited key, not a mapping
       { provider: "ollama", model: "gpt-5" }, // custom local tag, not OpenAI's
       { provider: "openrouter", model: "openai/gpt-5" },
     ]) {

@@ -648,7 +648,12 @@ export function migrateByokState(state: LegacyByokPersist): void {
  * 3.5-flash-lite). Only selections stored under the matching provider move.
  */
 const RETIRED_MODELS: Partial<Record<AIProvider, Record<string, string>>> = {
-  openai: { "gpt-5": "gpt-6.2-sol", "gpt-5-mini": "gpt-6.1-terra" },
+  openai: {
+    "gpt-5": "gpt-6.2-sol",
+    "gpt-5-mini": "gpt-6.1-terra",
+    // Shuts down 2027-01-14; migrate now so users needn't wait for a release.
+    "gpt-4.1": "gpt-6-luna",
+  },
   gemini: {
     "gemini-2.5-pro": "gemini-3.8-flash",
     "gemini-2.5-flash": "gemini-3.5-flash-lite",
@@ -659,8 +664,14 @@ const RETIRED_MODELS: Partial<Record<AIProvider, Record<string, string>>> = {
 function migrateRetiredModels(state: LegacyByokPersist): void {
   const sel = state.selection;
   if (!sel) return;
-  const next = RETIRED_MODELS[sel.provider]?.[sel.model];
-  if (next) state.selection = { ...sel, model: next };
+  const map = RETIRED_MODELS[sel.provider];
+  if (
+    !map ||
+    typeof sel.model !== "string" ||
+    !Object.prototype.hasOwnProperty.call(map, sel.model)
+  )
+    return;
+  state.selection = { ...sel, model: map[sel.model] };
 }
 
 function migrateShapeToV172(state: LegacyByokPersist): void {
