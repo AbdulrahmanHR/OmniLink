@@ -62,7 +62,7 @@ serialport = { version = "4", default-features = false }
 #   already-resolved reqwest (native-tls).
 reqwest = { version = "0.13", features = ["blocking", "json", "multipart"] }
 # MD5 for the ExpressLRS binding-phrase -> 6-byte UID derivation (pure Rust).
-md-5 = "0.10"
+md-5 = "0.11"
 # FLASH-8: the firmware image handed to esptool must not be a predictable name
 # in the world-writable system temp dir. `NamedTempFile` creates it O_EXCL with
 # mode 0600 under a random name (and unlinks it on drop), inside the app-data
@@ -76,7 +76,7 @@ tokio = { version = "1", features = ["time"] }
 # M18-API: pure-Rust mDNS service discovery for WiFi-mode ELRS devices already
 # on the LAN (FR-DISC-02). No async runtime + no system deps (avahi/bonjour).
 # Browsed inside the wifi-scan worker thread; see commands/wifi.rs.
-mdns-sd = "0.20"
+mdns-sd = "0.23"
 # M14 (FR-LOG-01): in-process Betaflight/INAV blackbox `.bbl` decoder. Pure Rust
 # (`no_std` + alloc, transitively pulls only `uom`, `bitvec`, `hashbrown`,
 # `memchr`, `time`, `tracing`) — NO C toolchain / no external `blackbox_decode`

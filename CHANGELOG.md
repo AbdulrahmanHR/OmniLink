@@ -17,6 +17,10 @@ All notable changes to OmniLink are documented here. This project adheres to
 
 ## [Unreleased]
 
+- Rust dependencies: mdns-sd 0.20 to 0.23 and md-5 0.10 to 0.11. WiFi
+  discovery still shows a device name with a dot in it without backslashes,
+  and stops browsing if mdns-sd closes the event channel. The binding-phrase UID is
+  unchanged, and a new test pins it to a known MD5 digest.
 - Dev dependencies: vitest 3.2 to 5.1. This clears the last `npm audit` findings
   (tinypool, critical; @vitest/mocker, moderate).
 - vite-node is no longer pulled in by vitest, so it is now an explicit

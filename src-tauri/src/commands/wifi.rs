@@ -30,7 +30,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mdns_sd::{ServiceDaemon, ServiceEvent};
+use mdns_sd::{RecvTimeoutError, ServiceDaemon, ServiceEvent};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -375,13 +375,14 @@ fn mdns_browse(app: &AppHandle, cancel: &AtomicBool, seen: &mut HashSet<String>)
         if cancel.load(Ordering::SeqCst) {
             break;
         }
-        // The daemon owns the sender for as long as it is alive (this scope), so
-        // `recv_timeout` only ever yields `Timeout` here, never `Disconnected` —
-        // no busy-spin. We re-loop on any error to re-check the deadline + flag.
+        // `Timeout` just re-loops to re-check the deadline + flag. Since mdns-sd
+        // 0.21.6 the daemon closes a browse channel whose receiver falls too far
+        // behind (and sends no `SearchStopped`), so `Disconnected` is possible:
+        // stop browsing then instead of spinning on it until the deadline.
         match receiver.recv_timeout(MDNS_RECV_TIMEOUT) {
             Ok(ServiceEvent::ServiceResolved(info)) => {
                 let rec = MdnsRecord {
-                    instance_name: instance_name_from_fullname(&info.fullname, &info.ty_domain),
+                    instance_name: instance_name_from_fullname(&info.fullname),
                     host: info.host.clone(),
                     addresses: info
                         .addresses
@@ -401,7 +402,8 @@ fn mdns_browse(app: &AppHandle, cancel: &AtomicBool, seen: &mut HashSet<String>)
                 }
             }
             Ok(_) => {}
-            Err(_) => continue,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => break,
         }
     }
 
@@ -571,13 +573,12 @@ fn mdns_record_to_device(rec: &MdnsRecord) -> WifiDeviceDto {
     }
 }
 
-/// Strip the `.{ty_domain}` suffix from an mDNS fullname to recover the instance
-/// label (e.g. `"MyTX._http._tcp.local."` + `"_http._tcp.local."` → `"MyTX"`).
-fn instance_name_from_fullname(fullname: &str, ty_domain: &str) -> String {
-    fullname
-        .strip_suffix(&format!(".{ty_domain}"))
-        .unwrap_or(fullname)
-        .to_string()
+/// Recover the readable instance label from an mDNS fullname (e.g.
+/// `"MyTX._http._tcp.local."` → `"MyTX"`). Since mdns-sd 0.22 a fullname read
+/// from the network keeps its escapes (`My\.TX._http._tcp.local.`), so the
+/// label is taken with the crate's unescaping helper, not by suffix stripping.
+fn instance_name_from_fullname(fullname: &str) -> String {
+    mdns_sd::instance_name_unescaped(fullname)
 }
 
 // ---------------------------------------------------------------------------
@@ -1110,13 +1111,16 @@ mod tests {
     #[test]
     fn instance_name_strips_service_suffix() {
         assert_eq!(
-            instance_name_from_fullname("MyTX._http._tcp.local.", "_http._tcp.local."),
+            instance_name_from_fullname("MyTX._http._tcp.local."),
             "MyTX"
         );
-        // No suffix match → unchanged.
+        // No service suffix → unchanged.
+        assert_eq!(instance_name_from_fullname("bare"), "bare");
+        // An escaped dot in the label (mdns-sd >= 0.22 keeps escapes) is
+        // unescaped, giving the same readable name the old suffix strip gave.
         assert_eq!(
-            instance_name_from_fullname("bare", "_http._tcp.local."),
-            "bare"
+            instance_name_from_fullname(r"ExpressLRS\.RX._http._tcp.local."),
+            "ExpressLRS.RX"
         );
     }
 

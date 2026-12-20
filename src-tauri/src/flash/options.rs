@@ -162,6 +162,19 @@ mod tests {
     }
 
     #[test]
+    fn uid_matches_known_md5_vector() {
+        // Fixed digest, computed outside Rust (`md5sum`/Python hashlib):
+        // md5("-DMY_BINDING_PHRASE=\"test\"") = 4f04fd822155a7e523abab471886efa3.
+        // Pins the UID bytes so a hash-crate upgrade can't silently change them.
+        assert_eq!(derive_uid("test"), [0x4f, 0x04, 0xfd, 0x82, 0x21, 0x55]);
+        // md5("-DMY_BINDING_PHRASE=\"freestyle\"") = 3e1d4750a1b454aa44c9645a80b433a8.
+        assert_eq!(
+            derive_uid("freestyle"),
+            [0x3e, 0x1d, 0x47, 0x50, 0xa1, 0xb4]
+        );
+    }
+
+    #[test]
     fn resolved_uid_precedence() {
         // Explicit UID wins over phrase.
         let o = FlashOptions {
