@@ -2950,7 +2950,7 @@ dependencies = [
 
 [[package]]
 name = "omnilink"
-version = "3.0.5"
+version = "3.0.6"
 dependencies = [
  "apple-native-keyring-store",
  "blackbox-log",

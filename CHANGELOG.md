@@ -15,32 +15,59 @@ All notable changes to OmniLink are documented here. This project adheres to
 > has been edited away below. A changelog quietly rewritten after the event is worth
 > less than one that says what it said and is corrected in the open.
 
-## [Unreleased]
+## [3.0.6] — 2026-12-20
 
-- Rust dependencies: mdns-sd 0.20 to 0.23 and md-5 0.10 to 0.11. WiFi
-  discovery still shows a device name with a dot in it without backslashes,
-  and stops browsing if mdns-sd closes the event channel. The binding-phrase UID is
-  unchanged, and a new test pins it to a known MD5 digest.
-- Dev dependencies: vitest 3.2 to 5.1. This clears the last `npm audit` findings
-  (tinypool, critical; @vitest/mocker, moderate).
-- vite-node is no longer pulled in by vitest, so it is now an explicit
+**"Same app, newer parts."** A maintenance release with no new features. The
+front-end and desktop dependencies move to new major versions, `npm audit` is
+clean, and one flaky end-to-end test is now deterministic. The app should
+look and behave as `3.0.5` did.
+
+### Front-end dependencies
+
+- vitest 3.2 to 5.1 (#42). This clears the last `npm audit` findings
+  (tinypool, critical; @vitest/mocker, moderate), so `npm audit` now reports
+  0. vitest no longer pulls in vite-node, so it is now an explicit
   devDependency. The `build:*` scripts work as before.
-- Dev dependencies: Vite 7 to 8, @vitejs/plugin-react 4 to 6, vite-node 5.3
-  to 6. Vite 8 bundles with Rolldown, so the charts chunk in `vite.config.ts`
-  moved from `rollupOptions.manualChunks` to `rolldownOptions.codeSplitting`.
-  The production JavaScript is about 2% smaller, split into a few more shared
-  chunks. The `build:*` scripts work as before.
-- Dependencies: i18next 26 to 27 and react-i18next 17 to 18. A small type
+- Vite 7 to 8, @vitejs/plugin-react 4 to 6, vite-node 5.3 to 6 (#44). Vite 8
+  bundles with Rolldown, so the charts chunk in `vite.config.ts` moved from
+  `rollupOptions.manualChunks` to `rolldownOptions.codeSplitting`. The
+  production JavaScript is about 2% smaller, split into a few more shared
+  chunks.
+- i18next 26 to 27 and react-i18next 17 to 18 (#43). A small type
   declaration keeps the v26 `t()` typing for keys with optional parameters.
   The four locales render as before.
-- Dependencies: maplibre-gl 5.24 to 6.23. Version 6 is ESM-only, so the map
-  imports it as a namespace and hands it a Vite-bundled worker URL. Theme
-  colours are still converted from OKLCH, though the style spec now parses it.
-- Dependencies: keyring 3.6 to keyring 4 (keyring-core 1.1 and its
-  per-platform stores). API keys saved by earlier versions are still found on
-  Linux, macOS and Windows. The store is still opened on each use, so a
-  keyring that starts after OmniLink is picked up without a restart. On Linux
-  this drops the older zbus 4 copy from the build.
+- maplibre-gl 5.24 to 6.23 (#45). Version 6 is ESM-only, so the map imports
+  it as a namespace and hands it a Vite-bundled worker URL. Theme colours are
+  still converted from OKLCH, though the style spec now parses it.
+- TypeScript stays on 5.8. typescript-eslint 8.76 supports TypeScript below
+  6.1 only, so TypeScript 7 waits until it catches up.
+
+### Desktop (Rust) dependencies
+
+- mdns-sd 0.20 to 0.23 (#46). WiFi discovery still shows a device name with
+  a dot in it without backslashes, and stops browsing if mdns-sd closes the
+  event channel instead of spinning until the scan deadline.
+- md-5 0.10 to 0.11 (#46). The binding-phrase UID is unchanged, and a new
+  test pins it to a known MD5 digest.
+- keyring 3.6 to keyring 4, through keyring-core 1.1 and its per-platform
+  stores (#48). API keys saved by earlier versions are still found on Linux,
+  macOS and Windows: checked live against gnome-keyring on Linux, and by
+  comparing the crates' sources on macOS and Windows. The store is still
+  opened on each use, so a keyring that starts after OmniLink is picked up
+  without a restart. On Linux this drops the older zbus 4 copy from the
+  build.
+
+### Tests
+
+- The offline replay end-to-end test is deterministic (#47). It used to
+  check the play/pause label after replay of the short fixture session had
+  often already finished; it now records whether the control ever showed
+  "Pause". No app code changed.
+
+### Still not verified
+
+Unchanged: **no ExpressLRS hardware has ever been attached to this project.**
+Nothing in this release changes that.
 
 ## [3.0.5] — 2026-12-20
 
