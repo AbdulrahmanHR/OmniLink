@@ -21,23 +21,31 @@ mDNS.
 Runs on Windows, macOS, and Linux. Built with **Tauri 2 (Rust)**, **React 19**, and
 **TypeScript**.
 
+> [!WARNING]
+> **Not yet validated on real hardware.** OmniLink has never been connected to an
+> ExpressLRS device. Connection, telemetry, flashing, Wi-Fi/Backpack and
+> flight-controller features are tested automatically against mocks and simulated
+> devices only. Don't use it to flash a radio you can't afford to re-flash.
+> Hardware reports are very welcome. See
+> [Hardware Compatibility & Validation](#hardware-compatibility--validation).
+
 ---
 
 ## Key Features
 
 | Domain | Capability | Implementation Details |
 |------|--------------|---------|
-| **Device Connection** | Auto-enumeration, connection state machine, target & firmware identification, structured port diagnostics | Serial USB-CDC enumeration + CRSF handshake |
-| **Telemetry Dashboard** | Real-time RSSI, LQ, SNR metrics, link quality sparklines, D3 polar plots, and live GPS map tracking | CRSF telemetry decoder + local SQLite storage |
+| **Device Connection** | Auto-enumeration, connection state machine, target & firmware identification, structured port diagnostics | Serial USB-CDC enumeration + CRSF handshake (not yet tried on real hardware) |
+| **Telemetry Dashboard** | Real-time RSSI, LQ, SNR metrics, link quality sparklines, D3 polar plots, and live GPS map tracking | CRSF telemetry decoder + local SQLite storage (tested with simulated frames only) |
 | **Anomaly Detection** | Automated detection of link dropouts, LQ dips, and RSSI cliffs | Pure offline signal stream analysis |
 | **Local Diagnostics** | On-device signal health scoring, post-flight trend analysis, and configuration recommendations | Local deterministic engine (no cloud ML) |
-| **Firmware Flashing** | Guided Brand → Model → Frequency → Binding Phrase wizard with progress monitoring and config backups | Official release catalogue + PlatformIO/esptool flasher |
-| **Flash Safety Guards** | Cross-target protection enforcing TX vs. RX image verification prior to hardware write ops | Rust-enforced pre-flash safety checks |
-| **Backpack & Wi-Fi** | Discover, update, and manage ExpressLRS Backpack companion gear and Wi-Fi access point devices | Platform Wi-Fi scanning + mDNS discovery + MSP |
+| **Firmware Flashing** | Guided Brand → Model → Frequency → Binding Phrase wizard with progress monitoring and config backups | Official release catalogue + PlatformIO/esptool flasher (never run on a real device; the download path cannot yet fetch real ExpressLRS 3.x firmware, see [CHANGELOG 2.5.2](CHANGELOG.md#252--2026-07-28)) |
+| **Flash Safety Guards** | Cross-target protection enforcing TX vs. RX image verification prior to hardware write ops | Rust-enforced pre-flash safety checks, unit-tested against simulated devices and not yet exercised on real hardware |
+| **Backpack & Wi-Fi** | Discover, update, and manage ExpressLRS Backpack companion gear and Wi-Fi access point devices | Platform Wi-Fi scanning + mDNS discovery + MSP (tested against mocks; Backpack firmware is a placeholder that fails closed) |
 | **Config Profiles & Sync** | Create, diff, and export `.elrsp` configuration files. Sync across devices using any local or cloud-synced folder (Dropbox, Syncthing, Git) | Local `.elrsp` serialization + sandboxed folder mirror |
 | **Blackbox Log Analysis** | Import and analyze Betaflight/iNav `.bbl` logs with full interactive scrubber controls | In-process pure-Rust `blackbox-log` parser |
-| **Offline Maps & Replay** | Replay flight telemetry sessions with adjustable speed and view paths on offline tile sets | MapLibre GL + offline `.ompack` tile engine |
-| **Flight Controller Bridge** | Read-only passthrough telemetry inspection via flight controller USB connections | Non-destructive MSP passthrough bridge |
+| **Offline Maps & Replay** | Replay flight telemetry sessions with adjustable speed and view paths on offline tile sets | MapLibre GL + offline `.ompack` tile engine (map tiles are currently solid-colour placeholders, not real cartography) |
+| **Flight Controller Bridge** | Read-only passthrough telemetry inspection via flight controller USB connections | Non-destructive MSP passthrough bridge (unverified on hardware) |
 | **AI Assistant** (optional) | Grounded technical assistant with local BM25 documentation indexing (RAG) and automatic PII scrubbing | Secure local keychain + direct provider API integration |
 
 ---
@@ -120,7 +128,7 @@ Accessing USB serial devices (`/dev/ttyUSB*`, `/dev/ttyACM*`) requires serial ac
 
 ## Hardware Compatibility & Validation
 
-Community validation ensures broad hardware reliability across ExpressLRS targets.
+No hardware has been validated yet. The table below fills in as real reports arrive.
 
 | Device | Type | Firmware Version | Connection | Verified Features | Protocol | Contributor | Date |
 |--------|------|------------------|------------|-------------------|----------|-------------|------|
@@ -152,7 +160,7 @@ Community validation ensures broad hardware reliability across ExpressLRS target
 
 ## Quality & Testing Gates
 
-All commits pass strict automated verification suites:
+All commits pass strict automated verification suites. These use mocks and simulation, not real hardware:
 
 ```bash
 # Frontend quality checks
